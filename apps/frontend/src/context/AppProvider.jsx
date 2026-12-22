@@ -1,11 +1,9 @@
 /**
  * @file Estado global de sesión y vinculación con Steam.
  *
- * Versión inicial con datos simulados: no hay conexión con el backend, no se
- * validan credenciales y el estado vive solo en memoria (se pierde al recargar
- * la página).
- *
- * TODO: reemplazar por sesión real al integrar la API.
+ * La sesión vive en cookies httpOnly que pone el backend. Al cargar la página
+ * se pregunta a `GET /auth/me` quién es el usuario, así la sesión sobrevive
+ * a las recargas.
  */
 
 /**
@@ -16,9 +14,6 @@
  */
 
 /**
- * Estado de la vinculación con Steam:
- * - `'unlinked'`: aún no se ha vinculado.
- * - `'linked'`: el usuario vinculó su cuenta.
  * @typedef {'unlinked'|'linked'} SteamStatus
  */
 
@@ -26,28 +21,23 @@
  * @typedef {Object} AppContextValue
  * @property {User} user
  * @property {SteamStatus} steamStatus
- * @property {function(string): void} login - Recibe el correo, `username` se deriva de la parte previa a `@`.
- * @property {function({username?: string, email?: string}): void} register - Reemplaza el usuario; sin `username` usa `'Usuario_0'`.
- * @property {function(): void} linkSteam - Marca Steam como `'linked'`.
- * @property {function(): void} logout - Restablece usuario y Steam a sus valores iniciales.
+ * @property {boolean} isAuthenticated
+ * @property {boolean} loading - `true` mientras se restaura la sesión al cargar.
+ * @property {function(string, string): Promise<Object>} login - Devuelve los datos de `/auth/me`.
+ * @property {function({username: string, email: string, password: string}): Promise<Object>} register
+ * @property {function(): Promise<void>} logout
  */
 
-import { useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import AppContext from './AppContext'
+import * as authService from '../services/authService'
 
-/**
- * Usuario por defecto, usado al iniciar, al cerrar sesión y como respaldo en
- * `register`.
- * @type {Readonly<User>}
- */
+/** @type {Readonly<User>} */
 const INITIAL_USER = Object.freeze({
   username: 'Usuario_0',
   email: '',
   status: 'ONLINE',
 })
-
-/** @type {SteamStatus} */
-const INITIAL_STEAM_STATUS = 'unlinked'
 
 /**
  * Provee el estado de sesión a todo el árbol.
@@ -57,56 +47,70 @@ const INITIAL_STEAM_STATUS = 'unlinked'
  */
 export function AppProvider({ children }) {
   const [user, setUser] = useState(INITIAL_USER)
-  const [steamStatus, setSteamStatus] = useState(INITIAL_STEAM_STATUS)
+  const [steamStatus, setSteamStatus] = useState('unlinked')
+  const [isAuthenticated, setIsAuthenticated] = useState(false)
+  const [loading, setLoading] = useState(true)
 
-  /**
-   * Simula el inicio de sesión: no valida credenciales.
-   * @param {string} email
-   */
-  const login = (email) => {
-    setUser((prev) => ({
-      ...prev,
-      email,
-      username: email ? email.split('@')[0] : prev.username,
-      status: 'ONLINE',
-    }))
-  }
-
-  /**
-   * Simula el registro: reemplaza el usuario actual.
-   * @param {{username?: string, email?: string}} data
-   */
-  const register = ({ username, email }) => {
+  /** Copia al estado lo que responde `/auth/me`. */
+  const applyMe = useCallback((data) => {
     setUser({
-      username: username?.trim() || INITIAL_USER.username,
-      email: email?.trim() || INITIAL_USER.email,
+      username: data.username || data.email?.split('@')[0] || INITIAL_USER.username,
+      email: data.email ?? '',
       status: 'ONLINE',
     })
-  }
+    setSteamStatus(data.steam_linked ? 'linked' : 'unlinked')
+    setIsAuthenticated(true)
+    return data
+  }, [])
 
-  /** Marca la cuenta de Steam como vinculada. */
-  const linkSteam = () => {
-    setSteamStatus('linked')
-  }
-
-  /** Restablece usuario y estado de Steam a sus valores iniciales. */
-  const logout = () => {
+  const clearSession = useCallback(() => {
     setUser(INITIAL_USER)
-    setSteamStatus(INITIAL_STEAM_STATUS)
-  }
+    setSteamStatus('unlinked')
+    setIsAuthenticated(false)
+  }, [])
 
-  return (
-    <AppContext.Provider
-      value={{
-        user,
-        steamStatus,
-        login,
-        register,
-        linkSteam,
-        logout,
-      }}
-    >
-      {children}
-    </AppContext.Provider>
+  // Restaura la sesión al cargar la página.
+  useEffect(() => {
+    let active = true
+    authService
+      .me()
+      .then((data) => active && applyMe(data))
+      .catch(() => {})
+      .finally(() => active && setLoading(false))
+    return () => {
+      active = false
+    }
+  }, [applyMe])
+
+  const login = useCallback(
+    async (email, password) => {
+      await authService.login(email, password)
+      return applyMe(await authService.me())
+    },
+    [applyMe],
   )
+
+  const register = useCallback(
+    async (payload) => {
+      await authService.register(payload)
+      return applyMe(await authService.me())
+    },
+    [applyMe],
+  )
+
+  const logout = useCallback(async () => {
+    try {
+      await authService.logout()
+    } catch {
+      // Aunque falle la petición, se limpia la sesión local.
+    }
+    clearSession()
+  }, [clearSession])
+
+  const value = useMemo(
+    () => ({ user, steamStatus, isAuthenticated, loading, login, register, logout }),
+    [user, steamStatus, isAuthenticated, loading, login, register, logout],
+  )
+
+  return <AppContext.Provider value={value}>{children}</AppContext.Provider>
 }

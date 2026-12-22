@@ -17,9 +17,6 @@ import {
  * @property {string} message
  */
 
-/** Nombres considerados ocupados (hasta integrar el backend). */
-const RESERVED_USERNAMES = ['admin', 'ocupado', 'taken', 'root']
-
 /** Expresión regular para validar el formato del correo. */
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -45,11 +42,9 @@ function validateSignUp(values) {
 
   if (!username) {
     errors.username = 'Nombre de jugador requerido.'
-  } else if (RESERVED_USERNAMES.includes(username.toLowerCase())) {
-    errors.username = 'Nombre ocupado.'
   } else if (!isValidUsername(username)) {
-  errors.username = 'Mínimo 3 caracteres.'
-}
+    errors.username = 'Mínimo 3 caracteres.'
+  }
 
   if (!email) {
     errors.email = 'Correo electrónico requerido.'
@@ -83,7 +78,7 @@ function validateSignUp(values) {
  */
 export default function SignUp() {
   const navigate = useNavigate()
-  const { register } = useAuth()
+  const { register, error: serverError, clearError } = useAuth()
 
   const usernameId = useId()
   const emailId = useId()
@@ -108,10 +103,6 @@ export default function SignUp() {
       return hasAttemptedSubmit
         ? { status: 'error', message: 'Nombre de jugador requerido.' }
         : { status: 'default', message: '' }
-    }
-
-    if (RESERVED_USERNAMES.includes(trimmed.toLowerCase())) {
-      return { status: 'error', message: 'Nombre ocupado.' }
     }
 
     if (isValidUsername(trimmed)) {
@@ -171,20 +162,24 @@ export default function SignUp() {
   }
 
   const usernameState = getUsernameState()
-  const emailState = getEmailState()
+  // Un error del servidor (p. ej. correo repetido) tiene prioridad sobre la validación local.
+  const emailState = serverError
+    ? { status: 'error', message: serverError }
+    : getEmailState()
   const passwordState = getPasswordState()
   const confirmState = getConfirmPasswordState()
 
   /**
    * Registra al usuario si todas las validaciones son correctas.
    */
-  const onSubmit = async ({ username, email }) => {
-    const success = await register({
+  const onSubmit = async ({ username, email, password }) => {
+    const me = await register({
       username: username.trim(),
       email: email.trim(),
+      password,
     })
 
-    if (success) {
+    if (me) {
       navigate('/steam-link')
     }
   }
@@ -231,7 +226,10 @@ export default function SignUp() {
           label="Correo electrónico"
           type="email"
           value={email}
-          onChange={(e) => handleChange('email', e.target.value)}
+          onChange={(e) => {
+            clearError()
+            handleChange('email', e.target.value)
+          }}
           placeholder="tu@correo.com"
           status={emailState.status}
           message={emailState.message}

@@ -12,21 +12,16 @@ const INITIAL_VALUES = {
 }
 
 /**
- * Validaciones locales del inicio de sesión.
- * MOCK: se mantienen hasta integrar la autenticación con el backend.
+ * Validaciones locales mínimas; las credenciales las verifica el backend.
  */
 function validateSignIn(values) {
   const errors = {}
 
-  if (
-    !values.email.trim() ||
-    values.email.trim() === 'ejemplo@gmail.com' ||
-    !isValidEmail(values.email)
-  ) {
+  if (!values.email.trim() || !isValidEmail(values.email)) {
     errors.email = 'Correo o contraseña incorrectos'
   }
 
-  if (!values.password.trim() || values.password.length < 6) {
+  if (!values.password) {
     errors.password = 'Correo o contraseña incorrectos'
   }
 
@@ -40,7 +35,7 @@ function validateSignIn(values) {
  */
 export default function SignIn() {
   const navigate = useNavigate()
-  const { login, error } = useAuth()
+  const { login, error, clearError } = useAuth()
 
   const {
     values,
@@ -50,14 +45,21 @@ export default function SignIn() {
   } = useForm(INITIAL_VALUES, validateSignIn)
 
   /**
-   * Inicia sesión si las validaciones son correctas.
+   * Inicia sesión contra el backend. Con Steam ya vinculada va a `/descubrir`;
+   * si no, a `/steam-link`.
    */
   const onSubmit = async ({ email, password }) => {
-    const success = await login({ email, password })
+    const me = await login({ email, password })
 
-    if (!success) return
+    if (!me) return
 
-    navigate('/steam-link')
+    navigate(me.steam_linked ? '/descubrir' : '/steam-link')
+  }
+
+  /** Actualiza un campo y limpia el error del servidor. */
+  const onFieldChange = (field) => (e) => {
+    clearError()
+    handleChange(field, e.target.value)
   }
 
   const hasError = Boolean(errors.email || errors.password || error)
@@ -85,7 +87,7 @@ export default function SignIn() {
           label="Correo electrónico"
           type="email"
           value={values.email}
-          onChange={(e) => handleChange('email', e.target.value)}
+          onChange={onFieldChange('email')}
           placeholder="tu@correo.com"
           status={hasError ? 'error' : 'default'}
           message={
@@ -102,7 +104,7 @@ export default function SignIn() {
           label="Contraseña"
           type="password"
           value={values.password}
-          onChange={(e) => handleChange('password', e.target.value)}
+          onChange={onFieldChange('password')}
           placeholder="••••••••••••"
           status={hasError ? 'error' : 'default'}
           autoComplete="current-password"

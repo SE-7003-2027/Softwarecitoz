@@ -1,0 +1,95 @@
+:root {
+  /* 02 / Paleta - Escala Magenta / Rosa */
+  --magenta-200: #f2c0e2;
+  --magenta-300: #e480c4;
+  --magenta-400: #d741a7;
+  --magenta-500: #9a2073;
+  --magenta-600: #4d103a;
+
+  /* 02 / Paleta - Escala Purple / Morado */
+  --purple-200: #b798ea;
+  --purple-300: #7030d5;
+  --purple-400: #3a1772;
+  --purple-500: #270f4c;
+  --purple-600: #130826;
+
+  /* 02 / Paleta - Escala Sci-Fi Card (Azul oscuro profundo) */
+  --sci-card-400: #225a85;
+  --sci-card-500: #173c59;
+  --sci-card-600: #0b1e2c;
+
+  /* 02 / Paleta - Escala Blue / Azul Sci-Fi */
+  --blue-200: #aad4ff;
+  --blue-300: #55aaff;
+  --blue-400: #007fff;
+  --blue-500: #0055aa;
+  --blue-600: #002a55;
+
+  /* 02 / Paleta - Escala Neutros / Superficies */
+  --neutral-200: #ffffff;
+  --neutral-300: #f2f4f8;
+  --neutral-400: #c8d0e0;
+  --neutral-500: #8a93a6;
+  --neutral-600: #4a5162;
+
+  /* 02 / Paleta - Lavanda */
+  --lavender-400: #d4dcff;
+
+  /* 02 / Paleta - Escala Éxito / Verde */
+  --success-200: #c6f4ce;
+  --success-300: #8ce89d;
+  --success-400: #53dd6c;
+  --success-500: #21a93a;
+  --success-600: #11551d;
+
+  /* 02 / Paleta - Escala Advertencia / Amarillo */
+  --warning-200: #ffe07b;
+  --warning-400: #f5bb00;
+  --warning-600: #b88c00;
+
+  /* 02 / Paleta - Escala Error / Rojo */
+  --error-200: #f86a68;
+  --error-400: #b80c09;
+  --error-600: #7b0806;
+
+  /* Aliases exactos en español para máxima compatibilidad */
+  --rosa-200: var(--magenta-200);
+  --rosa-300: var(--magenta-300);
+  --rosa-400: var(--magenta-400);
+  --rosa-500: var(--magenta-500);
+  --rosa-600: var(--magenta-600);
+
+  --morado-200: var(--purple-200);
+  --morado-300: var(--purple-300);
+  --morado-400: var(--purple-400);
+  --morado-500: var(--purple-500);
+  --morado-600: var(--purple-600);
+
+  --azul-200: var(--blue-200);
+  --azul-300: var(--blue-300);
+  --azul-400: var(--blue-400);
+  --azul-500: var(--blue-500);
+  --azul-600: var(--blue-600);
+
+  --neutro-200: var(--neutral-200);
+  --neutro-300: var(--neutral-300);
+  --neutro-400: var(--neutral-400);
+  --neutro-500: var(--neutral-500);
+  --neutro-600: var(--neutral-600);
+
+  --lavanda-400: var(--lavender-400);
+
+  --exito-200: var(--success-200);
+  --exito-300: var(--success-300);
+  --exito-400: var(--success-400);
+  --exito-500: var(--success-500);
+  --exito-600: var(--success-600);
+
+  --advertencia-200: var(--warning-200);
+  --advertencia-400: var(--warning-400);
+  --advertencia-600: var(--warning-600);
+
+  --rojo-200: var(--error-200);
+  --rojo-400: var(--error-400);
+  --rojo-600: var(--error-600);
+}

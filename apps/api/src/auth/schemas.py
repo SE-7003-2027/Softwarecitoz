@@ -6,6 +6,7 @@ from pydantic import BaseModel, EmailStr, Field
 
 class RegisterIn(BaseModel):
     email: EmailStr
+    username: str | None = Field(default=None, min_length=3, max_length=30)  
     password: str = Field(
         min_length=8,
         max_length=128,
@@ -23,6 +24,7 @@ class LoginIn(BaseModel):
 class AuthUserOut(BaseModel):
     id: int
     email: str
+    username: str | None = None
     steam_linked: bool
 
 

@@ -1,0 +1,83 @@
+<svg width="1440" height="1024" viewBox="0 0 1440 1024" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <clipPath id="viewport-clip">
+      <rect width="1440" height="1024" fill="white"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#viewport-clip)">
+    <!-- Top Fold (Pliegue superior across 1440) -->
+    <g transform="translate(0, 27)">
+      <path d="M0.336683 0.377858L33.2963 30.3849H1406.06L1440.67 0.377858" stroke-width="1.00023" stroke="#8A93A6" />
+
+    </g>
+
+    <!-- Top Left Diagonal Band (Banda superior violeta #002A55) -->
+    <g transform="translate(77, 57)">
+      <path d="M0 103.899L82.6471 21.2521H186.546V0H281L214.882 66.1176H186.546L68.479 181.824H0V153.487H44.8655L134.597 66.1176H94.4538L0 153.487V103.899Z" fill="#002A55" />
+
+    </g>
+
+    <!-- Mid-Left Dashed Box (Rectangle 1) -->
+    <rect x="-46" y="342" width="320" height="200" fill="none" stroke="#8A93A6" stroke-width="2" stroke-dasharray="2 2" />
+
+    <!-- Left Vertical Line (x=77) -->
+    <line x1="77" y1="57" x2="77" y2="1024" stroke="#8A93A6" stroke-width="1" />
+
+    <!-- Center Clean Vertical Divider (Esquina inferior derecha at x=725, y=57) -->
+    <g transform="translate(725, 57)">
+      <path d="M0.353828 0.353805L51.4539 51.4539V911" stroke-width="1.00071" stroke="#8A93A6" />
+
+    </g>
+
+    <!-- Bottom Left Structure: Esquina inferior derecha at x=509, y=754 -->
+    <g transform="translate(509, 754)">
+      <path d="M268 0.500935H21.3993L0.500935 30.0561V150.781" stroke-width="1.00187" stroke="#8A93A6" />
+
+    </g>
+
+    <!-- Bottom Left Circuit 1 at x=375.5, y=803.5 -->
+    <g transform="translate(375.5, 803.5)">
+      <path d="M134 0.501013H112.957L81.8947 59.1196L0.229499 101.205" stroke-width="1.00203" stroke="#8A93A6" />
+
+    </g>
+
+    <!-- Bottom Left Circuit 2 at x=77, y=883 -->
+    <g transform="translate(77, 883)">
+      <path d="M0.500841 21.5361V0.500841H87.6471L114.693 21.5361" stroke-width="1.00168" stroke="#8A93A6" />
+
+    </g>
+
+    <!-- Horizontal line at y=904 -->
+    <line x1="74" y1="904" x2="775.5" y2="904" stroke="#8A93A6" stroke-width="1" />
+
+    <!-- Horizontal line at y=966.57 -->
+    <line x1="77" y1="966.57" x2="957.5" y2="966.57" stroke="#8A93A6" stroke-width="1" />
+
+    <!-- Rulers / Tech ticks on bottom left -->
+    <line x1="77" y1="934.77" x2="246.95" y2="934.77" stroke="#8A93A6" stroke-width="1" />
+    <line x1="211.79" y1="904" x2="211.79" y2="967" stroke="#8A93A6" stroke-width="1" />
+    <line x1="223.51" y1="904" x2="223.51" y2="967" stroke="#8A93A6" stroke-width="1" />
+    <line x1="235.23" y1="904" x2="235.23" y2="967" stroke="#8A93A6" stroke-width="1" />
+    <line x1="246.95" y1="904" x2="246.95" y2="967" stroke="#8A93A6" stroke-width="1" />
+
+    <!-- Rulers / Tech ticks on center bottom -->
+    <line x1="606" y1="934.77" x2="776" y2="934.77" stroke="#8A93A6" stroke-width="1" />
+    <line x1="606" y1="904" x2="606" y2="967" stroke="#8A93A6" stroke-width="1" />
+    <line x1="617.72" y1="904" x2="617.72" y2="967" stroke="#8A93A6" stroke-width="1" />
+    <line x1="629.44" y1="904" x2="629.44" y2="967" stroke="#8A93A6" stroke-width="1" />
+    <line x1="641.16" y1="904" x2="641.16" y2="967" stroke="#8A93A6" stroke-width="1" />
+
+    <!-- Right Outer Sci-fi Contour at x=1130, y=311 -->
+    <g transform="translate(1130, 311)">
+      <path d="M287.719 0V561.928L219.167 655.999H0" stroke-width="2.00152" stroke="#002A55" />
+
+    </g>
+
+    <!-- Right and Bottom-Right Dark Blue Stripe (Banda derecha e inferior at x=922, y=0) -->
+    <g transform="translate(922, 0)">
+      <path d="M518 27.0264V0V228.016L470.4 298.494V866.462L417.2 945.231H123.2L67.2 1024H0L86.8 887.19H380.8L436.8 804.275V236.308L462 198.996L481.6 178.267L484 57.0557L518 27.0264Z" fill="#002A55" />
+
+    </g>
+  </g>
+</svg>

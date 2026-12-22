@@ -1,6 +1,7 @@
 import base64
 import secrets
 import asyncpg
+import logging
 
 
 from uuid import UUID
@@ -39,6 +40,7 @@ from src.users import service as users_service
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 jwks_router = APIRouter(tags=["auth"])
+logger = logging.getLogger(__name__)
 
 
 def _safe_next(path: str | None) -> str:
@@ -52,6 +54,24 @@ def _clear_state_cookie(resp: RedirectResponse) -> None:
         STATE_COOKIE, path="/", secure=get_settings().COOKIE_SECURE, httponly=True
     )
 
+def _finish(next_path: str, status: str) -> RedirectResponse:
+    sep = "&" if "?" in next_path else "?"
+    resp = RedirectResponse(f"{next_path}{sep}status={status}", status_code=303)
+    _clear_state_cookie(resp)
+    return resp
+
+
+async def _steam_library_is_private(steam, steamid: str) -> bool:
+    """True si el perfil o los detalles de juego no son públicos."""
+    try:
+        summary = await steam.get_player_summary(steamid)
+        if summary is None or summary.communityvisibilitystate != 3:
+            return True
+        owned = await steam.get_owned_games(steamid)
+        return owned.games is None
+    except Exception:
+        logger.warning("steam_privacy_check_failed", exc_info=True)
+        return False
 
 @router.post("/register", status_code=201, response_model=AuthUserOut, dependencies=[Depends(require_same_origin)],)
 async def register(
@@ -70,6 +90,7 @@ async def register(
                     conn,
                     email,
                     hashed,
+                    payload.username,
                 )
 
                 family_id, refresh = await auth_service.create_family(
@@ -254,135 +275,64 @@ async def steam_link(
 
 @router.get("/steam/callback")
 async def steam_callback(request: Request):
+
     settings = get_settings()
 
     params = dict(request.query_params)
     url_state = params.get("state", "")
 
-    # 1. Verificar el state firmado
     try:
-        state = verify_openid_state(
-            request.cookies.get(
-                STATE_COOKIE,
-                "",
-            )
-        )
+        state = verify_openid_state(request.cookies.get(STATE_COOKIE, ""))
     except TokenError:
-        raise HTTPException(
-            400,
-            "Login expirado o inválido",
-        ) from None
+        raise HTTPException(400, "Login expirado o inválido") from None
 
-    # 2. Comprobar que el nonce coincide
-    if (
-        not url_state
-        or not secrets.compare_digest(
-            url_state,
-            state["nonce"],
-        )
-    ):
-        raise HTTPException(
-            400,
-            "Estado de login inválido",
-        )
+    if not url_state or not secrets.compare_digest(url_state, state["nonce"]):
+        raise HTTPException(400, "Estado de login inválido")
 
-    # 3. Usuario canceló Steam
-    if params.get("openid.mode") == "cancel":
-        resp = RedirectResponse(
-            "/login?cancelled=1",
-            status_code=303,
-        )
-
-        _clear_state_cookie(resp)
-
-        return resp
-
-    # 4. Verificar respuesta con Steam
-    expected_return_to = (
-        f"{settings.BASE_URL}"
-        f"{CALLBACK_PATH}?state={url_state}"
-    )
-
-    try:
-        steamid = await verify_callback(
-            params,
-            expected_return_to,
-            get_http_client(),
-        )
-
-    except OpenIDError:
-        raise HTTPException(
-            401,
-            "No se pudo verificar el inicio de sesión",
-        ) from None
-
-    # Saber si venimos de LOGIN o LINK
+    next_path = state["next"]
     action = state.get("action", "login")
 
-    # ========================================
-    # VINCULAR STEAM A UNA CUENTA CHAOS
-    # ========================================
+    if params.get("openid.mode") == "cancel":
+        return _finish(next_path, "cancelled")
+
+    expected_return_to = f"{settings.BASE_URL}{CALLBACK_PATH}?state={url_state}"
+    try:
+        steamid = await verify_callback(params, expected_return_to, get_http_client())
+    except OpenIDError:
+        return _finish(next_path, "error")
 
     if action == "link":
-
         user_id = state.get("user_id")
-
         if user_id is None:
-            raise HTTPException(
-                400,
-                "No se encontró el usuario a vincular",
-            )
+            return _finish(next_path, "error")
 
         try:
             async with get_pool().acquire() as conn:
-
                 async with conn.transaction():
-
-                    user = (
-                        await users_service.link_steam_account(
-                            conn,
-                            int(user_id),
-                            steamid,
-                        )
+                    user = await users_service.link_steam_account(
+                        conn, int(user_id), steamid
                     )
-
-                    if user is None:
-                        raise HTTPException(
-                            404,
-                            "Cuenta de Chaos no encontrada",
-                        )
-
         except asyncpg.UniqueViolationError:
-            raise HTTPException(
-                409,
-                "Esta cuenta de Steam ya está "
-                "vinculada a otra cuenta de Chaos",
-            ) from None
+            return _finish(next_path, "taken")   # ese Steam ya está en otra cuenta
 
-        # Ahora que Steam está vinculado,
-        # descargamos perfil y biblioteca.
+        if user is None:
+            return _finish(next_path, "error")
 
-        await enqueue_express_ingest(
-            steamid,
-            user.id,
-            request.app.state.steam_client,
-            initialize_chaos_profile=True,
-        )
+        await audit_log("steam_linked", user_id=user.id)
 
-        await audit_log(
-            "steam_linked",
-            user_id=user.id,
-        )
+        steam = request.app.state.steam_client
+        try:
+            await enqueue_express_ingest(
+                steamid, user.id, steam, initialize_chaos_profile=True
+            )
+        except Exception:
+            logger.exception("steam_ingest_failed")
+            return _finish(next_path, "error")
 
-        resp = RedirectResponse(
-            state["next"],
-            status_code=303,
-        )
-
-        _clear_state_cookie(resp)
-
-        return resp
-
+        if await _steam_library_is_private(steam, steamid):
+            return _finish(next_path, "private")
+        return _finish(next_path, "ok")
+    
     # ========================================
     # LOGIN UTILIZANDO STEAM
     # ========================================
@@ -534,16 +484,17 @@ def jwks():
     return {"keys": keys}
 
 
-@router.get(
-    "/me",
-    response_model=AuthUserOut,
-)
+@router.get("/me", response_model=AuthUserOut)
 async def me(user: ActiveUserDep):
+    async with get_pool().acquire() as conn:
+        username = await conn.fetchval(
+            "SELECT user_name FROM players WHERE auth_user_id = $1",
+            user.id,
+        )
     return AuthUserOut(
         id=user.id,
         email=user.email,
+        username=username,
         steam_linked=user.steam_id is not None,
     )
-
-
 

@@ -6,6 +6,7 @@ import SignIn from './pages/SignIn'
 import SignUp from './pages/SignUp'
 import SteamLink from './pages/SteamLink'
 import Descubrir from './pages/Descubrir'
+import ProtectedRoute from './components/auth/ProtectedRoute'
 
 /**
  * Declara árbol de rutas: `/signin`, `/signup` y `/steam-link` bajo `AuthLayout`,
@@ -36,17 +37,21 @@ function App() {
           <Route
             path="/steam-link"
             element={
-              <AuthLayout>
-                <SteamLink />
-              </AuthLayout>
+              <ProtectedRoute>
+                <AuthLayout>
+                  <SteamLink />
+                </AuthLayout>
+              </ProtectedRoute>
             }
           />
           <Route
             path="/descubrir"
             element={
-              <MainLayout>
-                <Descubrir />
-              </MainLayout>
+              <ProtectedRoute requireSteam>
+                <MainLayout>
+                  <Descubrir />
+                </MainLayout>
+              </ProtectedRoute>
             }
           />
           <Route path="/" element={<Navigate to="/signin" replace />} />
