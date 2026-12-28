@@ -1,21 +1,18 @@
 import { useState, useCallback } from 'react'
 import { useApp } from './useApp'
-import { setToken, removeToken } from '../utils/storage'
 
 /**
- * Centraliza las operaciones de autenticación de la aplicación.
- *
- * Actualmente utiliza el AppContext y un token simulado.
- * No realiza peticiones al backend ni autentica credenciales.
+ * Centraliza las operaciones de autenticación contra el backend.
  *
  * @returns {{
  *   user: Object,
  *   steamStatus: string,
  *   isLoading: boolean,
  *   error: string|null,
- *   login: (credentials: {email: string, password: string}) => Promise<boolean>,
- *   register: (userData: {username: string, email: string}) => Promise<boolean>,
- *   logout: () => void
+ *   clearError: () => void,
+ *   login: (credentials: {email: string, password: string}) => Promise<Object|null>,
+ *   register: (userData: {username: string, email: string, password: string}) => Promise<Object|null>,
+ *   logout: () => Promise<void>
  * }}
  */
 export function useAuth() {
@@ -30,87 +27,59 @@ export function useAuth() {
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState(null)
 
+  const clearError = useCallback(() => setError(null), [])
+
   /**
-   * Inicia una sesión simulada.
-   *
+   * Inicia sesión.
    * @param {{email: string, password: string}} credentials
-   * @returns {Promise<boolean>}
+   * @returns {Promise<Object|null>} Datos de `/auth/me`, o `null` si falló (ver `error`).
    */
-  const login = useCallback(async (credentials) => {
-    setIsLoading(true)
-    setError(null)
-
-    try {
-      const { email, password } = credentials ?? {}
-
-      if (!email?.trim() || !password) {
-        throw new Error('Debes proporcionar correo y contraseña.')
+  const login = useCallback(
+    async ({ email, password }) => {
+      setIsLoading(true)
+      setError(null)
+      try {
+        return await contextLogin(email.trim(), password)
+      } catch (err) {
+        setError(err.message || 'No se pudo iniciar sesión.')
+        return null
+      } finally {
+        setIsLoading(false)
       }
-
-      // El contexto actual recibe únicamente el correo.
-      contextLogin(email.trim())
-
-      // Token temporal para simular una sesión.
-      setToken(`mock-${Date.now()}`)
-
-      return true
-    } catch (err) {
-      setError(err.message || 'No se pudo iniciar sesión.')
-      return false
-    } finally {
-      setIsLoading(false)
-    }
-  }, [contextLogin])
+    },
+    [contextLogin],
+  )
 
   /**
-   * Registra un usuario de manera simulada.
-   *
-   * @param {{username: string, email: string}} userData
-   * @returns {Promise<boolean>}
+   * Crea la cuenta e inicia sesión.
+   * @param {{username: string, email: string, password: string}} userData
+   * @returns {Promise<Object|null>} Datos de `/auth/me`, o `null` si falló (ver `error`).
    */
-  const register = useCallback(async (userData) => {
-    setIsLoading(true)
-    setError(null)
-
-    try {
-      const { username, email } = userData ?? {}
-
-      if (!username?.trim() || !email?.trim()) {
-        throw new Error('Debes proporcionar nombre de usuario y correo.')
+  const register = useCallback(
+    async ({ username, email, password }) => {
+      setIsLoading(true)
+      setError(null)
+      try {
+        return await contextRegister({
+          username: username.trim(),
+          email: email.trim(),
+          password,
+        })
+      } catch (err) {
+        setError(err.message || 'No se pudo completar el registro.')
+        return null
+      } finally {
+        setIsLoading(false)
       }
+    },
+    [contextRegister],
+  )
 
-      contextRegister({
-        username: username.trim(),
-        email: email.trim(),
-      })
-
-      setToken(`mock-${Date.now()}`)
-
-      return true
-    } catch (err) {
-      setError(err.message || 'No se pudo completar el registro.')
-      return false
-    } finally {
-      setIsLoading(false)
-    }
-  }, [contextRegister])
-
-  /**
-   * Cierra la sesión y elimina el token almacenado.
-   */
-  const logout = useCallback(() => {
+  /** Cierra la sesión en el backend y limpia el estado local. */
+  const logout = useCallback(async () => {
     setError(null)
-    removeToken()
-    contextLogout()
+    await contextLogout()
   }, [contextLogout])
 
-  return {
-    user,
-    steamStatus,
-    isLoading,
-    error,
-    login,
-    register,
-    logout,
-  }
+  return { user, steamStatus, isLoading, error, clearError, login, register, logout }
 }

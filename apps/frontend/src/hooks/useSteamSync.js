@@ -1,53 +1,36 @@
 import { useState, useCallback } from 'react'
 import { useApp } from './useApp'
+import { startSteamLink as redirectToSteam } from '../services/authService'
 
 /**
- * Simula el flujo de vinculación y sincronización con Steam.
- * Temporalmente utiliza resultados mock; no realiza OAuth ni consulta la API.
+ * Inicia la vinculación real con Steam (redirección OpenID vía backend).
+ * El resultado vuelve en la URL: `/steam-link?status=ok|cancelled|private|taken|error`.
  *
  * @returns {{
  *   steamStatus: string,
  *   isLinked: boolean,
  *   isLoading: boolean,
- *   attemptCount: number,
- *   startSteamLink: () => Promise<'warning'|'error'|'success'>
+ *   startSteamLink: () => Promise<void>
  * }}
  */
 export function useSteamSync() {
-  const { steamStatus, linkSteam } = useApp()
+  const { steamStatus } = useApp()
   const [isLoading, setIsLoading] = useState(false)
-  const [attemptCount, setAttemptCount] = useState(0)
 
   const startSteamLink = useCallback(async () => {
     setIsLoading(true)
-
-    // Simula el tiempo de respuesta de Steam.
-    await new Promise((resolve) => setTimeout(resolve, 1200))
-
-    let result
-
-    if (attemptCount === 0) {
-      result = 'warning'
-    } else if (attemptCount === 1) {
-      result = 'error'
-    } else {
-      result = 'success'
-      linkSteam()
+    try {
+      await redirectToSteam() // navega a Steam; la página se descarga
+    } catch (err) {
+      setIsLoading(false)
+      throw err
     }
-
-    if (result !== 'success') {
-      setAttemptCount((previous) => previous + 1)
-    }
-
-    setIsLoading(false)
-    return result
-  }, [attemptCount, linkSteam])
+  }, [])
 
   return {
     steamStatus,
     isLinked: steamStatus === 'linked',
     isLoading,
-    attemptCount,
     startSteamLink,
   }
 }
