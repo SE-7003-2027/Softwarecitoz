@@ -53,9 +53,9 @@ export default function MainLayout({ children }) {
   }, [isUserMenuOpen])
 
   /** Cierra la sesión en el contexto y redirige al inicio de sesión. */
-  const handleLogout = () => {
+  const handleLogout = async () => {
     setIsUserMenuOpen(false)
-    logout()
+    await logout()
     navigate('/signin')
   }
 
@@ -217,4 +217,4 @@ export default function MainLayout({ children }) {
       </footer>
     </div>
   )
-}
+}

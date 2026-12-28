@@ -139,6 +139,7 @@ async def create_user_with_email(
     conn,
     email: str,
     password_hash: str,
+    username: str | None = None,
 ) -> User:
 
     row = await conn.fetchrow(
@@ -160,12 +161,13 @@ async def create_user_with_email(
 
     await conn.execute(
         """
-        INSERT INTO players (auth_user_id)
-        VALUES ($1)
+        INSERT INTO players (auth_user_id, user_name)
+        VALUES ($1, $2)
         ON CONFLICT (auth_user_id)
         DO NOTHING
         """,
         row["id"],
+        username,
     )
 
     return User(

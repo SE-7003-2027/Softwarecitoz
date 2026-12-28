@@ -1,6 +1,5 @@
-import { useState, useEffect, useRef } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { X } from 'lucide-react'
+import { useState, useEffect } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useSteamSync } from '../hooks/useSteamSync'
 import InfoCard from '../components/ui/InfoCard'
 import AlertModal from '../components/ui/AlertModal'
@@ -65,60 +64,54 @@ const STEAM_ALERTS = {
  */
 export default function SteamLink() {
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
 
-  const {
-    isLinked,
-    isLoading,
-    startSteamLink,
-  } = useSteamSync()
+  const { isLinked, isLoading, startSteamLink } = useSteamSync()
 
-  const [modalState, setModalState] = useState(null)
-  const [toastMessage, setToastMessage] = useState('')
-  const timersRef = useRef([])
+  // Resultado que deja el backend al volver de Steam: ?status=...
+  const status = searchParams.get('status')
+  const [dismissed, setDismissed] = useState(false)
 
-  /** Limpia los temporizadores de prueba pendientes si el componente se desmonta. */
+  const modalState = dismissed
+    ? null
+    : status === 'cancelled' || status === 'error' || status === 'taken'
+      ? 'warning'
+      : status === 'private'
+        ? 'error'
+        : null
+
+  const justLinked = status === 'ok'
+  const toastMessage = justLinked
+    ? '¡Cuenta de Steam vinculada exitosamente con Chaos!'
+    : ''
+
+  // Vinculación correcta: muestra el aviso y pasa a /descubrir.
   useEffect(() => {
-    const timers = timersRef.current
-    return () => timers.forEach(clearTimeout)
-  }, [])
+    if (!justLinked) return
+    const timer = setTimeout(() => navigate('/descubrir'), 1500)
+    return () => clearTimeout(timer)
+  }, [justLinked, navigate])
 
-  /**
-   * MOCK / TODO: Simulación temporal del flujo OAuth con Steam para probar los modales.
-   * - 1er intento: dispara la alerta `warning` (vinculación cancelada).
-   * - 2do intento: dispara la alerta `error` (perfil o juegos privados).
-   * - 3er intento: vincula la cuenta con éxito y redirige a `/descubrir` tras 1,5 s.
-   * TODO: Reemplazar los temporizadores y `attemptCount` por la redirección real a Steam
-   * y el manejo de respuesta/callback del backend.
-   */
-
-  /**
- * Inicia el flujo de vinculación simulado.
- * El hook controla los intentos y el estado de carga.
- */
-const handleLinkSteam = async () => {
-  const result = await startSteamLink()
-
-  if (result === 'warning' || result === 'error') {
-    setModalState(result)
-    return
+  /** Redirige a Steam (si falla la comprobación de sesión, no hace nada más). */
+  const handleLinkSteam = async () => {
+    try {
+      await startSteamLink()
+    } catch {
+      // La sesión venció del todo: el usuario debe volver a iniciar sesión.
+      navigate('/signin')
+    }
   }
-
-  if (result === 'success') {
-    setToastMessage('¡Cuenta de Steam vinculada exitosamente con Chaos!')
-
-    // Permite visualizar la notificación antes de redirigir.
-    const navTimer = setTimeout(() => {
-      navigate('/descubrir')
-    }, 1500)
-
-    timersRef.current.push(navTimer)
-  }
-}
 
   /** Cierra la alerta y reintenta la vinculación. */
   const handleRetryFromModal = () => {
-    setModalState(null)
+    setDismissed(true)
     handleLinkSteam()
+  }
+
+  /** Cierra la alerta; si Steam ya quedó vinculada (perfil privado) continúa. */
+  const handleCloseModal = () => {
+    setDismissed(true)
+    if (isLinked) navigate('/descubrir')
   }
 
   return (
@@ -143,14 +136,6 @@ const handleLinkSteam = async () => {
           className="mb-4 px-4 py-2.5 rounded bg-(--success-200) border border-(--success-500) text-(--success-600) text-xs sm:text-sm font-medium flex items-center justify-between shadow-xs transition-all"
         >
           <span>{toastMessage}</span>
-          <button
-            type="button"
-            onClick={() => setToastMessage('')}
-            aria-label="Cerrar notificación"
-            className="text-(--success-600) hover:opacity-70 ml-2 p-0.5 cursor-pointer"
-          >
-            <X className="w-4 h-4" strokeWidth={2.2} aria-hidden="true" />
-          </button>
         </div>
       )}
 
@@ -169,8 +154,8 @@ const handleLinkSteam = async () => {
         variant={modalState || 'warning'}
         {...(modalState ? STEAM_ALERTS[modalState] : {})}
         onPrimary={handleRetryFromModal}
-        onClose={() => setModalState(null)}
+        onClose={handleCloseModal}
       />
     </div>
   )
-}
+}
